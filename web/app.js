@@ -34,7 +34,8 @@ function agentBackend(base) {
     label: base ? "Агент (localhost)" : "Агент",
     multiDevice: true,
     async probe() {
-      try { await api("/api/status"); return true; } catch { return false; }
+      // nginx на сервере отдаёт index.html на любой адрес — проверяем, что ответил именно агент
+      try { const d = await api("/api/status"); return typeof d?.busy === "boolean"; } catch { return false; }
     },
     devices: () => api("/api/devices"),
     async apks() { return (await api("/api/apks")).apks; },
@@ -243,14 +244,13 @@ function renderConnect() {
 
 document.addEventListener("click", (e) => {
   const m = e.target.closest("[data-mode-switch]")?.dataset.modeSwitch;
-  if (m) switchMode(m);
+  if (m) { localStorage.setItem("dfm.mode.v2", m); switchMode(m); }
 });
 
 /* ---------------- переключатель режима ---------------- */
 async function switchMode(kind) {
   if (state.busy) return toast("Дождитесь окончания операции", "bad");
   if (state.backend?.kind === "webusb" && kind !== "webusb") await state.backend.session.disconnect().catch(() => {});
-  localStorage.setItem("dfm.mode", kind);
   state.backend = kind === "webusb" ? webusbBackend() : agentBackend(SAME_ORIGIN_AGENT ? "" : AGENT_URL);
   state.devices = []; state.serial = null; state.apk = null; state.firstDevices = true;
   $("#deviceList").innerHTML = "";
@@ -759,7 +759,8 @@ let SAME_ORIGIN_AGENT = false;
   // Сайт открыт из самого агента (python dfm_web.py)?
   SAME_ORIGIN_AGENT = await agentBackend("").probe();
   const usbOk = !!USB && USB.supportStatus().ok;
-  const saved = localStorage.getItem("dfm.mode");
+  localStorage.removeItem("dfm.mode"); // старый ключ мог запомнить неверный режим
+  const saved = localStorage.getItem("dfm.mode.v2"); // только явный выбор пользователя
   let mode;
   if (saved === "webusb" && usbOk) mode = "webusb";
   else if (saved === "agent") mode = "agent";
