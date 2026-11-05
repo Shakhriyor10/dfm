@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DFM — APK Installer</title>
+<link rel="stylesheet" href="style.css">
+<meta name="description" content="Установка APK на Android прямо из браузера по USB">
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div id="splash">
+  <div class="logo-big"><span>D</span><span>F</span><span>M</span></div>
+  <div class="splash-bar"><i></i></div>
+  <div class="splash-text">Запуск ADB…</div>
+</div>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 17.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg></div>
+    <div><b>DFM</b> <span>APK Installer</span></div>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="install">Установка</button>
+    <button class="tab" data-tab="tools">Инструменты</button>
+    <button class="tab" data-tab="report">Отчёт</button>
+    <span class="tab-ink"></span>
+  </nav>
+  <div class="mode-switch" id="modeSwitch" title="Режим работы">
+    <button data-mode="webusb" data-mode-switch="webusb">🌐 Браузер</button>
+    <button data-mode="agent" data-mode-switch="agent">💻 Агент</button>
+  </div>
+  <div class="adb-pill" id="adbPill"><i></i><span>ADB…</span></div>
+</header>
+
+<main class="layout">
+  <!-- ====== Устройства ====== -->
+  <aside class="card devices">
+    <div class="card-head">
+      <h2>Устройства</h2>
+      <button class="icon-btn" id="refreshDevices" title="Обновить"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+    </div>
+    <div id="deviceList"></div>
+    <div id="scanner" class="scanner">
+      <div class="radar"><span></span><span></span><span></span><div class="sweep"></div>
+        <svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 17.5a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg>
+      </div>
+      <p class="scan-title" id="scanTitle">Ищем устройства…</p>
+      <p class="muted">Подключи телефон по USB и включи <b>Отладку по USB</b>. Подтверди запрос «Разрешить отладку» на экране телефона.</p>
+    </div>
+  </aside>
+
+  <!-- ====== Установка ====== -->
+  <section class="panel active" id="tab-install">
+    <div class="card connect-hero collapsed" id="connectHero">
+      <div class="plug-anim" id="plugAnim">
+        <div class="pc"><div class="pc-scr"><span></span><span></span><span></span></div><div class="pc-base"></div></div>
+        <div class="cable"><svg viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 20 C 50 0, 70 40, 120 20 S 180 20, 200 20"/></svg><i class="spark"></i></div>
+        <div class="ph-big"><div class="ph-notch"></div><div class="ph-screen">
+          <div class="ph-dialog"><b>Разрешить отладку по USB?</b><span>Отпечаток ключа RSA…</span><em>Разрешить</em></div>
+          <div class="ph-usb">⚡</div>
+        </div></div>
+      </div>
+      <div class="hero-text">
+        <h1 id="heroTitle">Подключите телефон по USB</h1>
+        <ol class="steps" id="heroSteps"></ol>
+        <div class="hero-actions" id="heroActions"></div>
+        <p class="hero-note" id="heroNote" hidden></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2><em>1</em> Выбери APK</h2><span class="muted" id="apkCount"></span></div>
+      <label id="drop" class="drop">
+        <input type="file" id="fileInput" accept=".apk" multiple hidden>
+        <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.99 5.99 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg></div>
+        <div><b>Перетащи APK сюда</b> или нажми, чтобы выбрать</div>
+        <div class="drop-sub small"></div>
+        <div class="upload-progress" id="uploadProgress"></div>
+      </label>
+      <div class="apk-grid" id="apkGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2><em>2</em> Метод установки</h2></div>
+      <div class="method-row">
+        <div class="select-wrap">
+          <select id="method"></select>
+        </div>
+      </div>
+      <div class="switch-row">
+        <label class="switch" title="Разрешить создание нового пользователя Android для обхода ограничений">
+          <input type="checkbox" id="allowNewUser"><span></span> Новый пользователь Android
+        </label>
+        <label class="switch" title="В режиме Авто пробовать adb root + remount + /system/priv-app перед копированием в Download">
+          <input type="checkbox" id="allowSystem"><span></span> Системная установка в Авто (root)
+        </label>
+        <label class="switch" title="Перезагрузить телефон после системной установки, чтобы Android подхватил приложение">
+          <input type="checkbox" id="reboot"><span></span> Перезагрузка после системной установки
+        </label>
+      </div>
+      <div class="hint" id="methodHint" hidden></div>
+      <button class="big-btn" id="installBtn" disabled>
+        <span class="btn-label">Установить</span>
+        <svg class="btn-ico" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm7-18-7 7h4v6h6V9h4l-7-7z" transform="rotate(180 12 12)"/></svg>
+        <i class="shine"></i>
+      </button>
+    </div>
+
+    <div class="card run-card" id="runCard" hidden>
+      <div class="run-top">
+        <div class="run-anim" id="runAnim">
+          <div class="pkg"><img id="runIcon" alt=""><span id="runLetter"></span></div>
+          <div class="beam"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="phone-mini"><div class="screen"><div class="ring"></div><svg class="check" viewBox="0 0 52 52"><path d="M14 27l8 8 16-17"/></svg><svg class="cross" viewBox="0 0 52 52"><path d="M17 17l18 18M35 17L17 35"/></svg></div></div>
+        </div>
+        <div class="run-info">
+          <div class="run-title" id="runTitle">—</div>
+          <div class="run-step" id="runStep">Подготовка…</div>
+          <div class="progress"><i id="runBar"></i></div>
+          <div class="transfer" id="transfer" hidden><div class="progress thin"><i></i></div><span></span></div>
+          <div class="run-meta"><span id="runPct">0%</span><span id="runTime">0.0с</span></div>
+        </div>
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <details class="console-wrap" open>
+        <summary>Журнал команд</summary>
+        <pre class="console" id="console"></pre>
+      </details>
+    </div>
+  </section>
+
+  <!-- ====== Инструменты ====== -->
+  <section class="panel" id="tab-tools">
+    <div class="card">
+      <div class="card-head"><h2>Инструменты</h2></div>
+      <div class="tool-grid" id="toolGrid"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Системные приложения <span class="muted small">/system/priv-app</span></h2>
+        <button class="ghost-btn" id="reloadSys">Обновить</button></div>
+      <div id="sysList" class="sys-list"></div>
+      <div class="sys-manual">
+        <input id="sysFolder" placeholder="Имя папки, например AutoKit" spellcheck="false">
+        <label class="switch"><input type="checkbox" id="sysReboot" checked><span></span> Перезагрузить</label>
+        <button class="danger-btn" id="sysRemoveManual">Удалить из /system</button>
+      </div>
+      <p class="muted small">Удаление: adb root → adb remount → rm -rf /system/priv-app/&lt;папка&gt;. Нужен root-доступ adbd.</p>
+    </div>
+    <div class="card run-card" id="toolRunCard" hidden>
+      <div class="card-head"><h2 id="toolTitle">—</h2><div class="dots" id="toolDots"><i></i><i></i><i></i></div></div>
+      <pre class="console" id="toolConsole"></pre>
+    </div>
+  </section>
+
+  <!-- ====== Отчёт ====== -->
+  <section class="panel" id="tab-report">
+    <div class="card">
+      <div class="card-head"><h2>Последний отчёт</h2>
+        <div class="head-btns"><button class="ghost-btn" id="downloadReport">Скачать</button><button class="ghost-btn" id="reloadReport">Обновить</button></div></div>
+      <pre class="console tall" id="reportText"></pre>
+    </div>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+<script src="dist/webusb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# --- APK и распакованные приложения (личные файлы, не часть проекта) ---
+*.apk
+*.apks
+*.xapk
+aurora_unpack/
+aurora-full.txt
+aurora-prefs.xml
+
+# --- Рабочие файлы DFM ---
+dfm_last_report.txt
+dfm_system_apps.json
+uploads/
+*.part
+
+# --- Android platform-tools: в репозитории только adb.exe + его DLL ---
+*.exe
+!adb.exe
+*.dll
+!AdbWinApi.dll
+!AdbWinUsbApi.dll
+/adb
+mke2fs.conf
+source.properties
+
+# --- Python / Node ---
+venv/
+.venv/
+__pycache__/
+*.pyc
+webusb/node_modules/
+
+# --- Локальные настройки ---
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
