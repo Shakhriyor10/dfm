@@ -18,8 +18,8 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 echo "==> Проверяем DNS: $DOMAIN должен указывать на этот сервер"
-SERVER_IP="$(curl -4 -s https://api.ipify.org || true)"
-DOMAIN_IP="$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)"
+SERVER_IP="$(curl -4 -s --connect-timeout 5 -m 8 https://api.ipify.org || true)"
+DOMAIN_IP="$(timeout 8 getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)"
 echo "    IP сервера: ${SERVER_IP:-?}   IP домена: ${DOMAIN_IP:-не найден}"
 if [[ -n "$SERVER_IP" && "$SERVER_IP" != "$DOMAIN_IP" ]]; then
   echo "!!  Домен пока не указывает на этот сервер. Создай A-запись $DOMAIN -> $SERVER_IP"
